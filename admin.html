@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ar-IQ" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>آدم شوب</title>
+<script>
+// Adam Shop shares the hakrb.cc origin with other stores (/MEME/ and others), and browser
+// storage belongs to the whole origin. Prefix every key so sign-ins, carts and settings never
+// mix with another store's. This must run before any other script reads storage.
+(() => {
+  const prefix = 'adamshop:';
+  try {
+    const proto = Storage.prototype, get = proto.getItem, set = proto.setItem, remove = proto.removeItem;
+    proto.getItem = function (key) { return get.call(this, prefix + key); };
+    proto.setItem = function (key, value) { return set.call(this, prefix + key, value); };
+    proto.removeItem = function (key) { return remove.call(this, prefix + key); };
+    const keyGetter = Object.getOwnPropertyDescriptor(StorageEvent.prototype, 'key').get;
+    Object.defineProperty(StorageEvent.prototype, 'key', {configurable: true, get() {
+      const key = keyGetter.call(this);
+      if (key === null) return null;
+      // Another store's change on this domain is reported under a name nothing here uses.
+      return key.startsWith(prefix) ? key.slice(prefix.length) : prefix + 'other:' + key;
+    }});
+  } catch { /* Without storage the page still opens as a guest storefront. */ }
+})();
+</script>
+<script>
+// The admin dashboard now lives in index.html and opens after signing in with an admin account.
+let admin = false;
+try {
+  admin = localStorage.getItem('meme-site-role') === 'manager' || !!localStorage.getItem('adam-independent-auth-manager');
+} catch {}
+location.replace('./' + location.search + (admin ? location.hash || '#manage' : '#account'));
+</script>
+</head>
+<body>
+<p><a href="./#manage">فتح لوحة الإدارة</a></p>
+</body>
+</html>

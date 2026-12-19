@@ -1,0 +1,30 @@
+{
+  "id": "./",
+  "name": "آدم شوب | Adam Shop",
+  "short_name": "آدم شوب",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./?launch=1",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0b0d",
+  "theme_color": "#a92f5c",
+  "icons": [
+    {
+      "src": "./adam-shop-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./adam-shop-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "./adam-shop-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
