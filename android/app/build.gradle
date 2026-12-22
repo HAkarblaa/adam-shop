@@ -7,11 +7,11 @@ android {
     compileSdk 36
 
     defaultConfig {
-        applicationId 'iq.adamshop.store'
+        applicationId 'iq.hakarblaaa.alsibtain'
         minSdk 24
         targetSdk 36
-        versionCode 1
-        versionName '1.0.0'
+        versionCode 100
+        versionName '1.1.0'
     }
 
     // Release signing comes from the server's private folder, never from this repository:
