@@ -12,7 +12,7 @@
 #   4. Adds a Caddy site for shop.hakrb.cc (after a backup and a config check) and reloads Caddy.
 # It never stops, restarts or edits anything of MEME (adam-live-*), and never touches its database.
 set -euo pipefail
-[ "$(id -u)" = 0 ] || { echo "شغّله ويه sudo:  sudo bash $0"; exit 1; }
+[ "$(id -u)" = 0 ] || { echo "Run it with sudo:  sudo bash $0"; exit 1; }
 
 SRC=/opt/adam-live
 DST=/opt/adam-shop
@@ -21,24 +21,25 @@ DOMAIN=shop.hakrb.cc
 SITE=https://hakrb.cc/adam-shop/
 CADDY=/etc/caddy/Caddyfile
 
-ask() { local a; read -r -p "$1 اكتب نعم حتى نكمل: " a; [ "$a" = "نعم" ] || { echo "توقفنا. ما تغيّر شي بهالخطوة."; exit 0; }; }
+# Messages are in English: the Windows terminal shows Arabic letters reversed. Answer with: yes
+ask() { local a; echo "$1"; read -r -p "Type yes to continue: " a; case "$a" in yes|y|YES|Yes|نعم) ;; *) echo "Stopped. Nothing changed in this step."; exit 0;; esac; }
 say() { printf '\n== %s\n' "$1"; }
 
-say "فحص قبل البدء"
-[ -f "$SRC/compose.yaml" ] && [ -d "$SRC/db" ] && [ -d "$SRC/server" ] || { echo "ما لگيت ملفات MEME بـ $SRC"; exit 1; }
+say "Checks"
+[ -f "$SRC/compose.yaml" ] && [ -d "$SRC/db" ] && [ -d "$SRC/server" ] || { echo "MEME files not found in $SRC"; exit 1; }
 if ss -ltn | awk '{print $4}' | grep -q ":$PORT\$" && ! docker ps --format '{{.Names}}' | grep -q '^adam-shop-api-1$'; then
-  echo "المنفذ $PORT مستخدم من برنامج ثاني. توقفنا."; exit 1
+  echo "Port $PORT is used by another program. Stopped."; exit 1
 fi
 IP=$(getent hosts "$DOMAIN" | awk '{print $1}' | head -1 || true)
 if [ "$IP" = "77.216.252.1" ]; then echo "DNS: $DOMAIN → $IP ✓"
-else echo "تنبيه: $DOMAIN بعده ما يشير للسيرفر (${IP:-ماكو سجل}). الخادم ينبني عادي، بس Caddy ما يگدر يطلع شهادة HTTPS لحد ما يصير السجل."; fi
-echo "MEME الحالي:"; docker ps --filter name=adam-live --format '  {{.Names}}  {{.Status}}'
+else echo "Note: $DOMAIN does not point here yet (${IP:-no record}). The server is built anyway; HTTPS starts once DNS is right."; fi
+echo "MEME now (not touched):"; docker ps --filter name=adam-live --format '  {{.Names}}  {{.Status}}'
 
 # ---------------------------------------------------------------- 1. copy code
-say "1) نسخ كود الخادم وملفات قاعدة البيانات من MEME إلى $DST (MEME نفسه ما يتغيّر)"
-if [ -d "$DST/server" ]; then echo "$DST موجود من قبل، ما ننسخ مرة ثانية."
+say "1) Copy MEME server code and database setup files to $DST (MEME itself is only read)"
+if [ -d "$DST/server" ]; then echo "$DST already exists, not copying again."
 else
-  ask "راح ننشئ $DST وننسخ له: compose.yaml و db/ و server/ و .dockerignore."
+  ask "Create $DST and copy compose.yaml, db/, server/ into it."
   install -d -m 700 "$DST"
   cp -a "$SRC/compose.yaml" "$DST/"
   [ -f "$SRC/.dockerignore" ] && cp -a "$SRC/.dockerignore" "$DST/"
@@ -48,7 +49,7 @@ else
   for p in $(grep -hiE '^\s*COPY' "$DST/server/Dockerfile" | sed -E 's/--[a-z]+=[^ ]+//g' | awk '{for(i=2;i<NF;i++)print $i}' | sed 's#^\./##; s#/.*##' | sort -u); do
     case "$p" in server|.env*|private-export*|"*"*) continue;; esac
     if [ -e "$SRC/$p" ] && [ ! -e "$DST/$p" ]; then
-      tar -C "$SRC" --exclude='node_modules' -cf - "$p" | tar -C "$DST" -xf -; echo "  نسخنا أيضاً: $p"
+      tar -C "$SRC" --exclude='node_modules' -cf - "$p" | tar -C "$DST" -xf -; echo "  also copied: $p"
     fi
   done
   # Own project name, so volumes and containers are adam-shop_* and never MEME's.
@@ -57,21 +58,21 @@ else
   mapfile -t FILES < <(grep -rlE "hakrb\.cc/lamsa-beauty/|hakrb\.cc/MEME/|https://adam\.hakrb\.cc" "$DST/server" --include='*.js' --include='*.cjs' --include='*.mjs' --include='*.ts' || true)
   for f in "${FILES[@]}"; do
     sed -i -e "s#https://hakrb.cc/lamsa-beauty/#$SITE#g" -e "s#https://hakrb.cc/MEME/#$SITE#g" -e "s#https://adam.hakrb.cc#https://$DOMAIN#g" "$f"
-    echo "  عدّلنا العناوين داخل: ${f#$DST/}"
+    echo "  addresses changed in: ${f#$DST/}"
   done
-  echo "تم النسخ."
+  echo "Copied."
 fi
-echo "البيانات الأولية بملفات قاعدة البيانات (للاطلاع فقط):"
+echo "Starting rows in the database setup files (for information):"
 grep -hoiE "insert into [a-z_.\"]+" "$DST"/db/*.sql | sort | uniq -c | sed 's/^/  /' || true
 
 # ---------------------------------------------------------------- 2. secrets
-say "2) كلمات سر جديدة لقاعدة بيانات آدم شوب"
-if [ -f "$DST/.env" ]; then echo "$DST/.env موجود من قبل، نخليه مثل ما هو."
+say "2) New database passwords for Adam Shop"
+if [ -f "$DST/.env" ]; then echo "$DST/.env already exists, kept as it is."
 else
-  ask "راح نسوي $DST/.env بكلمات سر عشوائية جديدة (ما تنطبع ولا تنكتب بأي مكان ثاني)."
+  ask "Write $DST/.env with new random passwords (never printed)."
   GEM=""
-  read -r -p "نستخدم نفس مفتاح Gemini مال MEME للمساعد الذكي؟ (نعم/لا): " a
-  if [ "$a" = "نعم" ]; then GEM=$(grep -E '^GEMINI_API_KEY=' "$SRC/.env" | head -1 | cut -d= -f2- || true); fi
+  read -r -p "Use the same Gemini key as MEME for the AI assistant? (yes/no): " a
+  if [ "$a" = "yes" ] || [ "$a" = "y" ] || [ "$a" = "نعم" ]; then GEM=$(grep -E '^GEMINI_API_KEY=' "$SRC/.env" | head -1 | cut -d= -f2- || true); fi
   umask 077
   {
     echo "COMPOSE_PROJECT_NAME=adam-shop"
@@ -84,40 +85,40 @@ else
     echo "GEMINI_API_KEY=$GEM"
   } > "$DST/.env"
   chmod 600 "$DST/.env"
-  echo "انحفظت. مفتاح Gemini: $([ -n "$GEM" ] && echo منسوخ || echo فارغ)."
+  echo "Saved. Gemini key: $([ -n "$GEM" ] && echo copied || echo empty)."
 fi
 
 # ---------------------------------------------------------------- 3. containers
-say "3) بناء وتشغيل خادم آدم شوب (حاويتين جديدتين adam-shop-db-1 و adam-shop-api-1)"
-if docker ps --format '{{.Names}}' | grep -q '^adam-shop-api-1$'; then echo "شغّال من قبل."
+say "3) Build and start the Adam Shop server (new containers adam-shop-db-1, adam-shop-api-1)"
+if docker ps --format '{{.Names}}' | grep -q '^adam-shop-api-1$'; then echo "Already running."
 else
-  ask "راح نبني ونشغّل الحاويتين الجديدتين. MEME ما يتوقف ولا يتأثر."
+  ask "Build and start the two new containers. MEME keeps running."
   (cd "$DST" && docker compose -p adam-shop up -d --build)
 fi
-echo "ننتظر الخادم يجهز..."
+echo "Waiting for the server..."
 CODE=000
 for i in $(seq 1 60); do
   CODE=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' "http://127.0.0.1:$PORT/api/rpc/lamsa_storefront" || true)
   [ "$CODE" = 200 ] && break; sleep 3
 done
-[ "$CODE" = 200 ] && echo "الخادم يرد ✓ (متجر فارغ)" || { echo "الخادم ما رد ($CODE). السجل:"; docker logs --tail 30 adam-shop-api-1; exit 1; }
+[ "$CODE" = 200 ] && echo "Server answers OK (empty store)" || { echo "Server did not answer ($CODE). Log:"; docker logs --tail 30 adam-shop-api-1; exit 1; }
 
 # ---------------------------------------------------------------- 4. Caddy
-say "4) ربط العنوان $DOMAIN بالخادم عن طريق Caddy"
-if grep -q "^$DOMAIN" "$CADDY"; then echo "موجود بـ Caddy من قبل."
+say "4) Connect $DOMAIN to the server in Caddy"
+if grep -q "^$DOMAIN" "$CADDY"; then echo "Already in Caddy."
 else
-  ask "راح ناخذ نسخة احتياطية من $CADDY ونضيف له $DOMAIN، نفحصه، وبعدها نعيد تحميل Caddy (المواقع الثانية ما تنقطع)."
+  ask "Back up $CADDY, add $DOMAIN, check it, then reload Caddy (other sites stay up)."
   BAK="$CADDY.bak-before-adam-shop-$(date +%Y%m%d-%H%M%S)"
   cp -a "$CADDY" "$BAK"
   printf '\n%s {\n\treverse_proxy 127.0.0.1:%s\n}\n' "$DOMAIN" "$PORT" >> "$CADDY"
   if caddy validate --config "$CADDY" --adapter caddyfile >/dev/null 2>&1; then
-    systemctl reload caddy && echo "Caddy انعاد تحميله ✓ (النسخة الاحتياطية: $BAK)"
+    systemctl reload caddy && echo "Caddy reloaded OK (backup: $BAK)"
   else
-    cp -a "$BAK" "$CADDY"; echo "فحص Caddy فشل، رجّعنا الملف القديم. ما تغيّر شي."; exit 1
+    cp -a "$BAK" "$CADDY"; echo "Caddy check failed, old file restored. Nothing changed."; exit 1
   fi
 fi
 
-say "خلصنا"
+say "Done"
 docker ps --filter name=adam-shop --format '  {{.Names}}  {{.Status}}'
 docker ps --filter name=adam-live --format '  {{.Names}}  {{.Status}}  (MEME)'
-echo "الخطوة الجاية: افتح $SITE وسوّي حساب، وبعدها نخليه حساب الإدارة."
+echo "Next: open $SITE, create an account, then we make it the admin account."
