@@ -8,6 +8,8 @@ A separate store built from the MEME store (repo `HAkarblaa/MEME`, live at https
 - The API source is not in this repo; it is the copy in `/opt/adam-shop/server`. Messages in deploy scripts are English because the owner's Windows terminal shows Arabic reversed; answers are `yes`.
 - Android package: `iq.hakarblaaa.alsibtain` (owner's choice, 2026-12-22: reuse their existing Play listing "ادم شوب" instead of a new `iq.adamshop.store` app). Code namespace stays `iq.adamshop.store`.
 
+- Backups: `/opt/server-backup/backup-all.sh` (04:17 daily) dumps every Postgres container (adam-shop-db-1 included) and tars /opt. Since 2026-12-22 it also archives named Docker volumes of running containers (store media, push keys), except Postgres data and `local-ai-demo_*`, added by `deploy/30-backup-volumes.sh` and `deploy/31-backup-skip-ai-models.sh` (backups of the old script sit next to it).
+
 ## Code notes
 - Front end copied from MEME on 2026-12-19 (MEME commit 3354cf3) and rebranded. Server-side names such as `lamsa_storefront`, `lamsa_workspace` and `/api/meme/*` are API names and stay as they are.
 - `index.html` and `admin.html` start with a shim that prefixes every localStorage/sessionStorage key with `adamshop:`, because hakrb.cc is shared with MEME. Keep it as the first script.
