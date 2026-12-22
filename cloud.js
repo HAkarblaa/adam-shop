@@ -74,6 +74,7 @@ let cloudSaving = false;
 let cloudReservations = [];
 let localStoreBackup;
 
+const emptyStore=Object.freeze({categories:[],products:[],banners:[],reservations:[],settings:{}});
 function cloudResult(result) {
   if (result.error) throw new Error(result.error.message);
   return result.data;
@@ -235,7 +236,7 @@ async function loadCloud() {
       cloudRevision=row.revision;
       // Older Adam adapters return the whole row even when a projection was requested.
       if(row.accounting){operations=row.accounting;accountingLoaded=true}
-      snapshot={...row.catalog,settings:row.settings,reservations:cloudResult(publicStore).reservations};
+      snapshot={...emptyStore,...row.catalog,settings:row.settings,reservations:(cloudResult(publicStore)||emptyStore).reservations};
     } else {
       await loadAccountReview(user);
       if(generation!==cloudGeneration)return;
@@ -245,7 +246,8 @@ async function loadCloud() {
         location.reload();
         return;
       }
-      snapshot=cloudResult(await storefront);
+      // A new store has nothing published yet: the server answers null until the admin first saves.
+      snapshot=cloudResult(await storefront)||emptyStore;
     }
     if(generation!==cloudGeneration)return;
     if(!Array.isArray(snapshot.reservations))throw Error('تعذّر تحديث المخزون.');
