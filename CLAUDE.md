@@ -14,6 +14,7 @@ A separate store built from the MEME store (repo `HAkarblaa/MEME`, live at https
 - `notifications.js` `oldStorePaths` is empty on purpose: never move or unregister another store's service worker on this domain.
 - `server/` holds only the MEME add-on module (push, videos, chat, assistant). The core API source lives on the server (see above).
 - Android app: `android/` in this repo (`iq.adamshop.store`, 1.0.0 (1)); built on the server with `deploy/20-android.sh`. The private repo `HAkarblaa/adam-shop-android` was the first copy and now only points here.
+- First bundle 1.0.0 (1) was built and signed by the owner in Android Studio on 2026-12-22 with their own upload key (kept on the owner's PC, `adam-shop.jks`, alias `adam-shop`). Upload key SHA-256: `6C:3F:F3:9F:06:21:B3:A8:9C:82:4D:55:89:44:D0:82:CE:04:5F:8C:97:7A:F6:9E:00:93:51:65:F4:D0:56:94`. Server builds would need that same key copied into `~/release-secrets/adam-shop/` (then `release/setup-secrets.sh`), not a new one.
 
 ## How to work with the owner
 - The owner writes Iraqi Arabic and is not a developer. Reply in Iraqi Arabic, short. Explain before doing anything big or new.

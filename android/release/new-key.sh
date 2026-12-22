@@ -7,6 +7,8 @@ set -euo pipefail
 DIR="${SHOP_SECRETS:-$HOME/release-secrets/adam-shop}"
 KEY="$DIR/adam-shop-release.jks"
 [ -f "$KEY" ] && { echo "Key already exists: $KEY (not changed)."; exit 0; }
+# NOTE: the first Play upload was signed with the owner's Android Studio key. If that key is the upload key
+# on Play, copy it here instead and run release/setup-secrets.sh; a new key here would be rejected by Play.
 install -d -m 700 "$DIR"
 umask 077
 PW=$(openssl rand -hex 24)
