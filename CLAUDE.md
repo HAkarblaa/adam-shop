@@ -4,14 +4,16 @@ A separate store built from the MEME store (repo `HAkarblaa/MEME`, live at https
 
 ## Addresses (confirmed by the owner, 2026-12-19)
 - Site: https://hakrb.cc/adam-shop/ — GitHub Pages from `main` of `HAkarblaa/adam-shop` (the owner makes the repo public by hand).
-- API: `https://shop.hakrb.cc` — its own stack on the Contabo VPS (planned at `/opt/adam-shop`, own Postgres, own VAPID keys). The owner adds the DNS A record → 77.216.252.1 at Spaceship.
+- API: `https://shop.hakrb.cc` — live since 2026-12-22. `/opt/adam-shop` (root only), compose project `adam-shop`, containers `adam-shop-api-1` (127.0.0.1:18010 → 8080) and `adam-shop-db-1` (postgres:17, db `adam`), volumes `adam-shop_adam-db` and `adam-shop_adam-media` (VAPID keys in `/media/.private-meme`). Built from a copy of MEME's `/opt/adam-live` server code with `deploy/10-setup-server.sh`; Caddy block `shop.hakrb.cc { reverse_proxy 127.0.0.1:18010 }` (backup `/etc/caddy/Caddyfile.bak-before-adam-shop-20261222-115510`). One admin set with `deploy/11-make-admin.sh`.
+- The API source is not in this repo; it is the copy in `/opt/adam-shop/server`. Messages in deploy scripts are English because the owner's Windows terminal shows Arabic reversed; answers are `yes`.
 - Android package: `iq.adamshop.store` (permanent once on Play).
 
 ## Code notes
 - Front end copied from MEME on 2026-12-19 (MEME commit 3354cf3) and rebranded. Server-side names such as `lamsa_storefront`, `lamsa_workspace` and `/api/meme/*` are API names and stay as they are.
 - `index.html` and `admin.html` start with a shim that prefixes every localStorage/sessionStorage key with `adamshop:`, because hakrb.cc is shared with MEME. Keep it as the first script.
 - `notifications.js` `oldStorePaths` is empty on purpose: never move or unregister another store's service worker on this domain.
-- `server/` holds only the MEME add-on module (push, videos, chat, assistant). The core Adam API source lives on the server in `/opt/adam-live`; `deploy/00-inspect.sh` reads it (read-only) before the new stack is written.
+- `server/` holds only the MEME add-on module (push, videos, chat, assistant). The core API source lives on the server (see above).
+- Android app: private repo `HAkarblaa/adam-shop-android` (`iq.adamshop.store`, 1.0.0 (1)); not yet signed or on Play.
 
 ## How to work with the owner
 - The owner writes Iraqi Arabic and is not a developer. Reply in Iraqi Arabic, short. Explain before doing anything big or new.
