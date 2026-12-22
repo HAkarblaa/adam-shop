@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">آدم شوب</string>
+    <string name="launcher_name">آدم شوب</string>
+    <string name="launch_url" translatable="false">https://hakrb.cc/adam-shop/?launch=1</string>
+    <!-- Verified by https://hakrb.cc/.well-known/assetlinks.json, which must list this package and its Play signing key. -->
+    <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://hakrb.cc\"}}]</string>
+</resources>

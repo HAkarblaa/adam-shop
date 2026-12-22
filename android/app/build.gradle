@@ -1,0 +1,51 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'iq.adamshop.store'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'iq.adamshop.store'
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName '1.0.0'
+    }
+
+    // Release signing comes from the server's private folder, never from this repository:
+    // SHOP_KEYSTORE (file path), SHOP_KEYSTORE_PASSWORD, SHOP_KEY_ALIAS, SHOP_KEY_PASSWORD.
+    signingConfigs {
+        release {
+            def store = System.getenv('SHOP_KEYSTORE')
+            if (store) {
+                storeFile file(store)
+                storePassword System.getenv('SHOP_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('SHOP_KEY_ALIAS')
+                keyPassword System.getenv('SHOP_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            if (System.getenv('SHOP_KEYSTORE')) signingConfig signingConfigs.release
+        }
+    }
+
+    testOptions { unitTests.includeAndroidResources = true }
+
+    buildFeatures { buildConfig true }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.7.4'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+}

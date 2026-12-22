@@ -13,7 +13,7 @@ A separate store built from the MEME store (repo `HAkarblaa/MEME`, live at https
 - `index.html` and `admin.html` start with a shim that prefixes every localStorage/sessionStorage key with `adamshop:`, because hakrb.cc is shared with MEME. Keep it as the first script.
 - `notifications.js` `oldStorePaths` is empty on purpose: never move or unregister another store's service worker on this domain.
 - `server/` holds only the MEME add-on module (push, videos, chat, assistant). The core API source lives on the server (see above).
-- Android app: private repo `HAkarblaa/adam-shop-android` (`iq.adamshop.store`, 1.0.0 (1)); not yet signed or on Play.
+- Android app: `android/` in this repo (`iq.adamshop.store`, 1.0.0 (1)); built on the server with `deploy/20-android.sh`. The private repo `HAkarblaa/adam-shop-android` was the first copy and now only points here.
 
 ## How to work with the owner
 - The owner writes Iraqi Arabic and is not a developer. Reply in Iraqi Arabic, short. Explain before doing anything big or new.
